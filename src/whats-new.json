@@ -1,0 +1,22 @@
+{
+	"id": "bases-goal-milestones",
+	"name": "Bases Goal Milestones",
+	"version": "1.0.0",
+	"changes": [
+		"Initial release of Bases Goal Milestones with Obsidian Bases .base scoping and weighted completion rings."
+	],
+	"tip": "Run Open goal and milestone roadmap from the command palette to inspect completion rings, milestone checklists, and dependency blockers.",
+	"thanks": "Hi, I am Michael, a solo developer in Poland. Bases Goal Milestones is part of the NoteMods collection of focused local-first tools. Thank you for trying it in your vault.",
+	"related": [
+		{
+			"id": "bases-project-portfolio",
+			"name": "Bases Project Portfolio",
+			"blurb": "Track multi-project executive portfolios with RAG status badges, budget-vs-actual bars, and risk registers."
+		},
+		{
+			"id": "bases-okr-tracker",
+			"name": "Bases OKR Tracker",
+			"blurb": "Track quarterly objectives, weighted key results, and automatic confidence scoring over Bases files."
+		}
+	]
+}
