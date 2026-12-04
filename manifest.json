@@ -1,11 +1,11 @@
 {
-	"id": "bases-goal-milestones",
-	"name": "Bases Goal Milestones",
-	"version": "1.0.0",
-	"minAppVersion": "1.13.4",
-	"description": "Quarterly and annual goal and milestone roadmap over Bases files with completion rings, dependency blockers, and Pro review Markdown and CSV export.",
-	"author": "Michael Lip",
-	"authorUrl": "https://github.com/theluckystrike",
-	"fundingUrl": "https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565",
-	"isDesktopOnly": false
+  "id": "bases-goal-milestones",
+  "name": "Bases Goal Milestones",
+  "version": "1.0.1",
+  "minAppVersion": "1.13.4",
+  "description": "Quarterly and annual goal and milestone roadmap over Bases files with completion rings, dependency blockers, and Pro review Markdown and CSV export.",
+  "author": "Michael Lip",
+  "authorUrl": "https://github.com/theluckystrike",
+  "fundingUrl": "https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565",
+  "isDesktopOnly": false
 }
