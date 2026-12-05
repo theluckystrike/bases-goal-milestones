@@ -8,7 +8,11 @@ import {
 	ROADMAP_SCALE_PRO_LEAD,
 } from './pro';
 
-export function renderGoalRoadmap(container: HTMLElement, report: GoalRoadmapReport): void {
+export function renderGoalRoadmap(
+	container: HTMLElement,
+	report: GoalRoadmapReport,
+	onOpenNote?: (path: string) => void,
+): void {
 	container.empty();
 	const root = container.createDiv({ cls: 'bgm-root' });
 
@@ -55,7 +59,15 @@ export function renderGoalRoadmap(container: HTMLElement, report: GoalRoadmapRep
 
 		const info = card.createDiv({ cls: 'bgm-goal-info' });
 		const top = info.createDiv({ cls: 'bgm-goal-top' });
-		top.createEl('strong', { text: goal.title });
+		if (onOpenNote) {
+			const link = top.createEl('a', { text: goal.title, href: '#' });
+			link.addEventListener('click', (evt) => {
+				evt.preventDefault();
+				onOpenNote(goal.path);
+			});
+		} else {
+			top.createEl('strong', { text: goal.title });
+		}
 		top.createSpan({
 			cls: `bgm-state-badge bgm-state-${goal.ringState}`,
 			text: goal.ringState.replace('-', ' '),
@@ -142,6 +154,9 @@ export class BasesGoalMilestonesModal extends Modal {
 		});
 
 		const body = contentEl.createDiv();
-		renderGoalRoadmap(body, report);
+		renderGoalRoadmap(body, report, (path) => {
+			void this.app.workspace.openLinkText(path, '');
+			this.close();
+		});
 	}
 }

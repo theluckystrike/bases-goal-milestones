@@ -272,4 +272,31 @@ describe('buildGoalRoadmap', () => {
 		expect(report.goalCount).toBe(0);
 		expect(report.averageCompletionPercent).toBe(0);
 	});
+
+	it('resolves wikilink aliases and section anchors in depends_on and preserves non-metadata parentheses', () => {
+		const report = buildGoalRoadmap({
+			notes: [
+				makeGoal('Core API', {
+					progress: 100,
+					target_date: new Date('2026-12-15T00:00:00Z'),
+				}),
+				makeGoal(
+					'Mobile App',
+					{
+						depends_on: ['[[Goals/Core-API#Milestones|Core API]]'],
+					},
+					'- [x] Ship beta (iOS and Android)\n- [ ] GA release (weight: 2, due: 2026-12-20)',
+				),
+			],
+			referenceDate: '2026-12-03',
+		});
+
+		const core = report.goals.find((g) => g.title === 'Core API');
+		expect(core?.targetDate).toBe('2026-12-15');
+
+		const mobile = report.goals.find((g) => g.title === 'Mobile App');
+		expect(mobile?.blockerCount).toBe(0);
+		expect(mobile?.milestones[0]?.title).toBe('Ship beta (iOS and Android)');
+		expect(mobile?.milestones[1]?.title).toBe('GA release');
+	});
 });

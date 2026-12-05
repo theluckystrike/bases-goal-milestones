@@ -121,6 +121,9 @@ function clamp(n: number, min: number, max: number): number {
 }
 
 function asString(v: unknown): string {
+	if (v instanceof Date && Number.isFinite(v.getTime())) {
+		return v.toISOString().slice(0, 10);
+	}
 	if (typeof v === 'string') return v.trim();
 	if (typeof v === 'number' || typeof v === 'boolean') return String(v);
 	return '';
@@ -137,17 +140,26 @@ function asNumber(v: unknown): number | null {
 	return null;
 }
 
+function cleanWikilinkTarget(raw: string): string {
+	let s = raw.trim().replace(/^\[\[|\]\]$/g, '').trim();
+	const pipeIdx = s.indexOf('|');
+	if (pipeIdx >= 0) s = s.slice(0, pipeIdx);
+	const hashIdx = s.indexOf('#');
+	if (hashIdx >= 0) s = s.slice(0, hashIdx);
+	return s.trim();
+}
+
 function asStringList(v: unknown): string[] {
 	if (Array.isArray(v)) {
 		return v
-			.map((item) => asString(item).replace(/^\[\[|\]\]$/g, '').trim())
+			.map((item) => cleanWikilinkTarget(asString(item)))
 			.filter(Boolean);
 	}
 	const single = asString(v);
 	if (!single) return [];
 	return single
 		.split(',')
-		.map((part) => part.replace(/^\[\[|\]\]$/g, '').trim())
+		.map((part) => cleanWikilinkTarget(part))
 		.filter(Boolean);
 }
 
@@ -248,16 +260,26 @@ export function extractGoalMilestones(note: GoalSourceNote): GoalMilestone[] {
 			const parenMatch = rawText.match(/\(([^)]+)\)\s*$/);
 			const meta = parenMatch?.[1];
 			if (parenMatch && meta) {
+				let matchedMeta = false;
 				const dueM = meta.match(/due(?:_date)?\s*:\s*([^,]+)/i);
-				if (dueM?.[1]) dueDate = dueM[1].trim();
+				if (dueM?.[1]) {
+					dueDate = dueM[1].trim();
+					matchedMeta = true;
+				}
 				const weightM = meta.match(/weight\s*:\s*([0-9.]+)/i);
 				if (weightM?.[1]) {
 					const parsed = Number(weightM[1]);
 					if (Number.isFinite(parsed) && parsed > 0) weight = parsed;
+					matchedMeta = true;
 				}
 				const blockM = meta.match(/blocked_by\s*:\s*([^,]+)/i);
-				if (blockM?.[1]) blockedBy = blockM[1].trim();
-				rawText = rawText.slice(0, parenMatch.index).trim();
+				if (blockM?.[1]) {
+					blockedBy = blockM[1].trim();
+					matchedMeta = true;
+				}
+				if (matchedMeta) {
+					rawText = rawText.slice(0, parenMatch.index).trim();
+				}
 			}
 
 			if (!rawText) return;
@@ -393,7 +415,7 @@ export function buildGoalRoadmap(input: GoalRoadmapInput): GoalRoadmapReport {
 	const refDate =
 		input.referenceDate && /^\d{4}-\d{2}-\d{2}$/.test(input.referenceDate)
 			? input.referenceDate
-			: '2026-12-03';
+			: new Date().toISOString().slice(0, 10);
 
 	const matchedNotes = input.notes.filter((note) =>
 		matchesScope(note, folder, tag, quarter, horizon, owner),
