@@ -100,9 +100,21 @@ export default class BasesGoalMilestonesPlugin extends Plugin {
 			},
 		});
 
-		this.registerMarkdownCodeBlockProcessor('bases-goal-milestones', async (source, el) => {
-			const report = await this.evaluateCurrentVault(source.trim() || undefined);
-			renderGoalRoadmap(el, report);
+		this.registerMarkdownCodeBlockProcessor('bases-goal-milestones', async (source, el, ctx) => {
+			try {
+				const report = await this.evaluateCurrentVault(source.trim() || undefined);
+				renderGoalRoadmap(el, report, (path) => {
+					void this.app.workspace.openLinkText(path, ctx.sourcePath);
+				});
+			} catch {
+				el.empty();
+				const err = el.createDiv({
+					cls: 'bgm-empty',
+					text: 'Unable to render goal roadmap right now. Verify your vault notes and try reopening this note.',
+				});
+				err.setAttribute('role', 'status');
+				err.setAttribute('aria-live', 'polite');
+			}
 		});
 
 		this.registerInterval(
@@ -137,6 +149,13 @@ export default class BasesGoalMilestonesPlugin extends Plugin {
 		const files = this.app.vault.getMarkdownFiles();
 		const notes: GoalSourceNote[] = [];
 		for (const file of files) {
+			let body: string;
+			try {
+				body = await this.app.vault.cachedRead(file);
+			} catch {
+				// Skip files that were deleted, moved, or temporarily unreadable during scan.
+				continue;
+			}
 			const cache = this.app.metadataCache.getFileCache(file);
 			const fm = (cache?.frontmatter ?? {}) as Record<string, unknown>;
 			const fmTags = Array.isArray(fm.tags)
@@ -145,7 +164,6 @@ export default class BasesGoalMilestonesPlugin extends Plugin {
 					? [fm.tags.replace(/^#/, '')]
 					: [];
 			const inlineTags = (cache?.tags ?? []).map((t) => t.tag.replace(/^#/, ''));
-			const body = await this.app.vault.cachedRead(file);
 			const folder = file.path.includes('/')
 				? file.path.slice(0, file.path.lastIndexOf('/'))
 				: '';
@@ -175,25 +193,37 @@ export default class BasesGoalMilestonesPlugin extends Plugin {
 		});
 	}
 
-	async copyCurrentRoadmapMarkdown(): Promise<void> {
+	async copyCurrentRoadmapMarkdown(): Promise<boolean> {
 		const report = await this.evaluateCurrentVault();
-		await navigator.clipboard.writeText(report.summaryMarkdown);
-		new Notice(`Copied goal roadmap summary for ${report.goalCount} goals.`);
+		try {
+			await navigator.clipboard.writeText(report.summaryMarkdown);
+			new Notice(`Copied goal roadmap summary for ${report.goalCount} goals.`);
+			return true;
+		} catch {
+			new Notice('Could not copy roadmap summary to clipboard.');
+			return false;
+		}
 	}
 
-	async exportReviewToVault(): Promise<void> {
-		if (!isPro()) { proNotice(REVIEW_EXPORT_PRO_LEAD); return; }
+	async exportReviewToVault(): Promise<boolean> {
+		if (!isPro()) { proNotice(REVIEW_EXPORT_PRO_LEAD); return false; }
 		const report = await this.evaluateCurrentVault();
 		const folder = normalizePath(this.settings.exportFolder || DEFAULT_SETTINGS.exportFolder);
 		const adapter = this.app.vault.adapter;
-		if (!(await adapter.exists(folder))) {
-			await this.app.vault.createFolder(folder);
+		try {
+			if (!(await adapter.exists(folder))) {
+				await this.app.vault.createFolder(folder);
+			}
+			const stamp = new Date().toISOString().slice(0, 10);
+			await adapter.write(normalizePath(`${folder}/goal-review-${stamp}.md`), report.reviewMarkdown);
+			await adapter.write(normalizePath(`${folder}/goal-roadmap-${stamp}.csv`), report.goalsCsv);
+			await adapter.write(normalizePath(`${folder}/goal-blockers-${stamp}.csv`), report.blockersCsv);
+			new Notice(`Exported goal review Markdown and CSV reports to ${folder}.`);
+			return true;
+		} catch {
+			new Notice(`Could not export goal review files to ${folder}.`);
+			return false;
 		}
-		const stamp = new Date().toISOString().slice(0, 10);
-		await adapter.write(normalizePath(`${folder}/goal-review-${stamp}.md`), report.reviewMarkdown);
-		await adapter.write(normalizePath(`${folder}/goal-roadmap-${stamp}.csv`), report.goalsCsv);
-		await adapter.write(normalizePath(`${folder}/goal-blockers-${stamp}.csv`), report.blockersCsv);
-		new Notice(`Exported goal review Markdown and CSV reports to ${folder}.`);
 	}
 
 	async loadSettings(): Promise<void> {

@@ -8,9 +8,9 @@ export const UPGRADE_COMMAND_ID = 'upgrade-to-pro';
 export const UPGRADE_COMMAND_NAME = `Upgrade to ${PRO_LABEL}`;
 
 export const ONE_TIME_SPONSOR_URL =
-	'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565';
+	'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time';
 export const MONTHLY_SPONSOR_URL =
-	'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564';
+	'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring';
 
 export const SPONSORS: SponsorsConfig = {
 	clientId: 'Ov23lic5UPGPZqhBlBGg',
@@ -24,7 +24,7 @@ export const SPONSORS: SponsorsConfig = {
 export const PRO_UI = {
 	proSummary:
 		'Pro raises tracking to 150 goals across unlimited quarters and annual horizons, maps cross-goal dependency blocker chains, and writes quarterly review Markdown and RFC-4180 CSV reports into your vault.',
-	priceText: '$29 once or $9 a month',
+	priceText: '$29 once or $9/mo (cancel anytime)',
 };
 
 export const ROADMAP_SCALE_PRO_LEAD = `Tracking more than 6 goals requires ${PRO_LABEL}.`;
